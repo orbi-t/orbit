@@ -1,11 +1,13 @@
 #include <stdio.h>
 #include <stdint.h>
+#include <sstream>
 #include <string.h>
 #include <unistd.h>
 #include <graphics.h>
 
 static const int W = 1920, H = 1080;
 static Scene2D *scene = nullptr;
+std::stringstream debugLogStream;
 
 static Color rgb(uint8_t r, uint8_t g, uint8_t b) { return {r,g,b}; }
 

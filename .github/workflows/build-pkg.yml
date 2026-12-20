@@ -1,0 +1,76 @@
+name: Build ORBIT PS4 PKG
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "native/**"
+      - ".github/workflows/build-pkg.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build native PS4 package
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang-18 lld-18
+
+      - name: Install PkgTool compatibility libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          package="$RUNNER_TEMP/libssl1.1.deb"
+          compat="$RUNNER_TEMP/pkgtool-compat"
+          url="https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.24_amd64.deb"
+          checksum="7cf39d70a639017d1dd7c8d36daa2258063608688e449fddf40ffdd46f992a78"
+
+          curl --fail --location --silent --show-error "$url" --output "$package"
+          echo "$checksum  $package" | sha256sum --check
+          mkdir -p "$compat"
+          dpkg-deb --extract "$package" "$compat"
+          echo "LD_LIBRARY_PATH=$compat/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          echo "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1" >> "$GITHUB_ENV"
+
+      - name: Install OpenOrbis toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/openorbis-toolchain.tar.gz"
+          toolchain="$RUNNER_TEMP/openorbis"
+          url="https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz"
+          checksum="3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526"
+
+          curl --fail --location --silent --show-error "$url" --output "$archive"
+          echo "$checksum  $archive" | sha256sum --check
+          mkdir -p "$toolchain"
+          tar -xzf "$archive" --strip-components=2 -C "$toolchain"
+          test -x "$toolchain/bin/linux/create-fself"
+          test -x "$toolchain/bin/linux/create-gp4"
+          test -x "$toolchain/bin/linux/PkgTool.Core"
+          echo "OO_PS4_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
+
+      - name: Build PKG
+        run: make -C native clean pkg
+
+      - name: Validate PKG
+        run: >-
+          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core"
+          pkg_validate
+          native/IV0000-ORBT00001_00-ORBIT00000000001.pkg
+
+      - name: Upload PKG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORBIT-PS4-PKG
+          path: native/IV0000-ORBT00001_00-ORBIT00000000001.pkg
+          if-no-files-found: error
+          retention-days: 30

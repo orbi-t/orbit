@@ -8,8 +8,8 @@ two separate implementations:
 
 ## Current status
 
-The native source is an early 1920x1080 rendering demo. It has not been compiled
-or tested with a current PS4 SDK, and it does not provide an installable PKG.
+The native source is an early 1920x1080 rendering demo. It is not the full
+web-based streaming application.
 
 The web application is preserved for reference and development. It is not
 currently embedded or executed by the native PS4 proof-of-concept.
@@ -20,27 +20,29 @@ Before a production release is possible, the project still needs:
 - native Arabic text shaping and fonts
 - TMDB networking and JSON integration
 - poster and media image decoding
-- an SDK build and runtime test
-- signed and valid PS4 package metadata
+- controller testing on PS4 hardware
+- official Sony signing (the community toolchain produces homebrew packages)
 
-## Source archive
+## Build a PS4 package
 
-Open **Actions → ORBIT PS4 - Source Package → Run workflow** to validate the
-repository and download `ORBIT-PS4-SOURCE.zip`.
+Open **Actions → Build ORBIT PS4 PKG → Run workflow**. The workflow downloads
+the pinned OpenOrbis toolchain, builds the native application, creates the PKG,
+and uploads it as the `ORBIT-PS4-PKG` artifact.
 
-Do not install a source archive on a PS4. It is source code only.
+The artifact is a homebrew package for compatible test environments. It is not
+an official Sony-signed release and requires a compatible PS4 setup to install.
 
-## Native build
+## Build locally
 
 ```bash
 cd native
 export OO_PS4_TOOLCHAIN=/path/to/OpenOrbis-PS4-Toolchain
 make clean
-make
+make pkg
 ```
 
-The native build target requires an OpenOrbis-compatible Linux x86_64 toolchain
-and graphics sample headers. See [`native/README.md`](native/README.md).
+The native build target requires an OpenOrbis-compatible Linux x86_64 toolchain.
+See [`native/README.md`](native/README.md).
 
 ## Repository
 
