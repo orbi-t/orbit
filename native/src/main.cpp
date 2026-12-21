@@ -4,6 +4,11 @@
 #include <string.h>
 #include <unistd.h>
 #include <graphics.h>
+#include <orbis/Pad.h>
+#include <orbis/Sysmodule.h>
+#include <orbis/UserService.h>
+
+#include "orbit_api.h"
 
 static const int W = 1920, H = 1080;
 static Scene2D *scene = nullptr;
@@ -44,13 +49,41 @@ static const uint8_t FONT[][7] = {
  {17,17,10,4,4,4,4},     // Y
  {31,1,2,4,8,16,31}      // Z
 };
+static const uint8_t DIGITS[][7] = {
+ {14,17,19,21,25,17,14}, {4,12,4,4,4,4,14},
+ {14,17,1,2,4,8,31}, {30,1,1,14,1,1,30},
+ {2,6,10,18,31,2,2}, {31,16,16,30,1,1,30},
+ {14,16,16,30,17,17,14}, {31,1,2,4,8,8,8},
+ {14,17,17,14,17,17,14}, {14,17,17,15,1,1,14}
+};
+
+static bool glyph(char ch, uint8_t output[7]) {
+    if (ch >= 'A' && ch <= 'Z') {
+        memcpy(output, FONT[ch - 'A'], 7);
+        return true;
+    }
+    if (ch >= '0' && ch <= '9') {
+        memcpy(output, DIGITS[ch - '0'], 7);
+        return true;
+    }
+    memset(output, 0, 7);
+    if (ch == '-') output[3] = 14;
+    else if (ch == '.') output[6] = 4;
+    else if (ch == '/') { output[0]=1; output[1]=2; output[2]=2; output[3]=4; output[4]=8; output[5]=8; output[6]=16; }
+    else if (ch == ':') { output[2]=4; output[5]=4; }
+    else if (ch == '?') { output[0]=14; output[1]=17; output[2]=1; output[3]=2; output[4]=4; output[6]=4; }
+    else if (ch == '=') { output[2]=31; output[4]=31; }
+    else return false;
+    return true;
+}
+
 static void text5(const char *s,int x,int y,int scale,Color c) {
     for (; *s; ++s, x += 6*scale) {
         char ch=*s;
         if(ch>='a' && ch<='z') ch-=32;
         if(ch==' ') continue;
-        if(ch<'A' || ch>'Z') continue;
-        const uint8_t *g=FONT[ch-'A'];
+        uint8_t g[7];
+        if (!glyph(ch, g)) continue;
         for(int yy=0;yy<7;yy++)
             for(int xx=0;xx<5;xx++)
                 if(g[yy] & (1<<(4-xx)))
@@ -64,12 +97,11 @@ static void card(int x,int y,int w,int h,int seed) {
     rect(x+18,y+h-34,w-36,5,rgb(86,112,143));
     rect(x+18,y+h-20,w/2,4,rgb(52,76,105));
 }
-static void draw() {
+static void draw(const OrbitApi &api) {
     scene->FrameBufferFill(rgb(7,11,20));
 
     // Soft top glow and hero panel.
     rect(0,0,W,8,rgb(28,125,210));
-    rect(95,58,1720,440,rgb(12,23,39));
     rect(95,58,1720,440,rgb(12,23,39));
     rect(95,58,1720,3,rgb(32,93,145));
     rect(95,495,1720,3,rgb(19,42,67));
@@ -88,24 +120,46 @@ static void draw() {
 
     // Hero typography and action buttons.
     text5("ORBIT",145,105,8,rgb(235,245,255));
-    text5("MOVIES",148,190,3,rgb(111,177,226));
-    rect(145,270,430,5,rgb(46,94,137));
-    rect(145,290,330,5,rgb(36,70,105));
-    rect(145,310,370,5,rgb(36,70,105));
+    const std::string &hero = api.remoteTitle().empty()
+        ? std::string("ORBIT CLOUD") : api.remoteTitle();
+    text5(hero.c_str(),148,190,3,rgb(111,177,226));
+    text5(api.message().c_str(),145,270,2,rgb(214,228,244));
+    if (api.state() == OrbitApi::ActivationPending) {
+        text5("ENTER THIS CODE ON:",145,320,2,rgb(153,181,209));
+        text5(api.userCode().c_str(),145,354,5,rgb(255,255,255));
+        text5(api.verificationUrl().c_str(),145,425,1,rgb(111,177,226));
+    } else if (api.state() == OrbitApi::Offline || api.state() == OrbitApi::Failed) {
+        text5("PRESS X TO RETRY",145,340,2,rgb(111,177,226));
+        text5("OPTIONS TO UNLINK DEVICE",145,380,2,rgb(153,181,209));
+    } else if (api.state() == OrbitApi::Activated) {
+        if (!api.announcement().empty()) {
+            text5(api.announcement().c_str(),145,305,2,rgb(255,196,96));
+        }
+        text5("MOVIES FROM ORBIT CLOUD",145,330,2,rgb(153,181,209));
+        for (size_t i = 0; i < api.movieTitles().size() && i < 4; ++i) {
+            text5(api.movieTitles()[i].c_str(),145,365 + static_cast<int>(i) * 24,
+                  2,rgb(225,236,247));
+        }
+    }
     rect(145,380,190,54,rgb(24,121,198));
     rect(350,380,150,54,rgb(35,51,72));
     text5("PLAY",185,399,3,rgb(255,255,255));
     text5("INFO",390,399,3,rgb(225,236,247));
 
-    // Content rows.
-    text5("TRENDING",130,540,4,rgb(226,237,249));
-    card(130,590,220,300,1); card(380,590,220,300,3);
-    card(630,590,220,300,5); card(880,590,220,300,2);
-    card(1130,590,220,300,4); card(1380,590,220,300,6);
-    text5("POPULAR MOVIES",130,940,3,rgb(153,181,209));
-    rect(130,990,300,5,rgb(38,66,94));
-    rect(450,990,220,5,rgb(38,66,94));
-    rect(690,990,260,5,rgb(38,66,94));
+    // Content cards are populated from the Cloud response when available.
+    text5("TRENDING MOVIES",130,540,3,rgb(226,237,249));
+    for (int i = 0; i < 6; ++i) {
+        int x = 130 + i * 250;
+        card(x,590,220,300,i + 1);
+        if (static_cast<size_t>(i) < api.movieTitles().size()) {
+            text5(api.movieTitles()[i].c_str(),x + 12,840,1,rgb(245,247,255));
+        }
+    }
+    text5("TRENDING SERIES",130,940,3,rgb(153,181,209));
+    for (size_t i = 0; i < api.seriesTitles().size() && i < 4; ++i) {
+        text5(api.seriesTitles()[i].c_str(),130 + static_cast<int>(i) * 430,
+              990,1,rgb(204,218,237));
+    }
 }
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
@@ -114,8 +168,46 @@ int main() {
         printf("ORBIT: video initialization failed\n");
         for(;;) sleep(1);
     }
+
+    OrbitApi api;
+    api.initialize();
+
+    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_USER_SERVICE);
+    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_PAD);
+    OrbisUserServiceInitializeParams userParams = {ORBIS_KERNEL_PRIO_FIFO_LOWEST};
+    sceUserServiceInitialize(&userParams);
+    int32_t userId = ORBIS_USER_SERVICE_USER_ID_INVALID;
+    sceUserServiceGetInitialUser(&userId);
+    int padHandle = -1;
+    if (scePadInit() == 0 && userId >= 0) {
+        padHandle = scePadOpen(userId, ORBIS_PAD_PORT_TYPE_STANDARD, 0, nullptr);
+    }
+    uint32_t previousButtons = 0;
+    bool wasConnected = false;
     for(int frame=0;;frame++) {
-        draw();
+        api.tick();
+        if (padHandle >= 0) {
+            OrbisPadData padData;
+            if (scePadReadState(padHandle, &padData) == 0 && padData.connected) {
+                uint32_t pressed = padData.buttons & ~previousButtons;
+                previousButtons = padData.buttons;
+                wasConnected = true;
+                if (pressed & ORBIS_PAD_BUTTON_CROSS) {
+                    if (api.state() == OrbitApi::Offline || api.state() == OrbitApi::Failed) {
+                        api.retry();
+                    }
+                }
+                if ((pressed & ORBIS_PAD_BUTTON_OPTIONS) &&
+                    api.state() == OrbitApi::Activated) {
+                    api.revoke();
+                }
+            } else if (wasConnected) {
+                previousButtons = 0;
+                wasConnected = false;
+            }
+        }
+
+        draw(api);
         scene->SubmitFlip(frame);
         scene->FrameWait(frame);
         scene->FrameBufferSwap();

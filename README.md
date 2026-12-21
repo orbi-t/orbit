@@ -8,17 +8,26 @@ two separate implementations:
 
 ## Current status
 
-The native source is an early 1920x1080 rendering demo. It is not the full
-web-based streaming application.
+The native PS4 build now has an ORBIT CLOUD client. On launch it discovers the
+API through `https://orbit.lxi.be/v1/bootstrap`, checks a saved device token,
+supports device-code activation, and loads remote UI configuration,
+announcements, categories, and movie/series catalog endpoints. The network and
+JSON code is isolated in `native/src/orbit_api.*`.
 
 The web application is preserved for reference and development. It is not
 currently embedded or executed by the native PS4 proof-of-concept.
 
+The native interface remains an early proof-of-concept. Search, detail pages,
+QR rendering, video playback, full Arabic shaping, and interactive remote UI
+layout are not implemented yet. The configured API host could not be resolved
+from the build environment, so live API compatibility has not been verified.
+
 Before a production release is possible, the project still needs:
 
-- controller navigation through `libScePad`
+- full controller navigation through `libScePad`
+- search, movie/series detail views, and playback integration
+- QR rendering for device activation
 - native Arabic text shaping and fonts
-- TMDB networking and JSON integration
 - poster and media image decoding
 - controller testing on PS4 hardware
 - official Sony signing (the community toolchain produces homebrew packages)
@@ -31,8 +40,8 @@ and uploads it as the `ORBIT-PS4-PKG` artifact.
 
 The artifact is a homebrew package for compatible test environments. It is not
 an official Sony-signed release and requires a compatible PS4 setup to install.
-The current native package is version `01.01` and includes the OpenOrbis runtime
-modules. Remove the earlier `01.00` build before installing this one.
+The current native package is version `01.03` and includes the OpenOrbis runtime
+modules. Remove earlier ORBIT builds before installing this one.
 
 ## Build locally
 

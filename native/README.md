@@ -7,11 +7,14 @@ This is a **native PS4 graphics proof-of-concept**, not yet the full HTML/TMDB a
 - Uses the OpenOrbis graphics sample support (`samples/_common/graphics.cpp` and `graphics.h`).
 - Produces `eboot.bin` and an installable homebrew `.pkg` with the OpenOrbis toolchain.
 - Packages the OpenOrbis runtime modules (`libc.prx`, `libSceFios2.prx`, and `right.sprx`) required by the app.
+- Connects to `https://orbit.lxi.be` through the `/v1` API, supports device-code activation, and loads remote catalog/UI data.
 - Preserves the original HTML/CSS/JS project under `data/orbit-web/` for the next integration stage.
 
 ## Important limitations
 - The HTML project is **not executed** by this native proof-of-concept.
-- TMDB requests, controller navigation, Arabic font rendering, details and trailer playback are not implemented yet.
+- Search, detail views, playback, Arabic shaping, and interactive remote layout are not implemented yet.
+- The backend hostname could not be resolved from the build environment, so live API responses and PS4 TLS connectivity have not been verified.
+- The activation code and URL are shown, but QR-code rendering and user-facing account/login screens are not implemented yet.
 - The generated package is unsigned homebrew output, not an official Sony-signed release.
 - The package build is validated, but the application has not been tested on PS4 hardware.
 
@@ -32,6 +35,12 @@ make clean
 make pkg
 ```
 Successful output: `IV0000-ORBT00001_00-ORBIT00000000001.pkg` in this directory.
+
+On startup the app calls `GET /v1/bootstrap`, checks `/v1/me` if a saved device
+token exists, then requests and polls a device code when needed. The token is
+stored under `/data/orbit_access_token` and is not written to logs. D-pad input
+and complete navigation are still pending; Cross retries a failed connection,
+and Options revokes an active device link.
 
 ## Android / Termux
 Termux on ARM64 is suitable for editing, archiving and uploading this project. The OpenOrbis compiler binaries in the standard release target x86_64 Linux, so the included build-termux.sh only explains the handoff; it does not pretend to build the PS4 package on Android.

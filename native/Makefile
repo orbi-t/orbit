@@ -1,5 +1,5 @@
 TITLE := ORBIT
-VERSION := 01.01
+VERSION := 01.03
 TITLE_ID := ORBT00001
 CONTENT_ID := IV0000-ORBT00001_00-ORBIT00000000001
 
@@ -24,7 +24,7 @@ OBJS := $(patsubst src/%.c,$(INTDIR)/%.o,$(CFILES)) \
 
 CFLAGS := --target=x86_64-pc-freebsd12-elf -D_BSD_SOURCE -fPIC -funwind-tables -c -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include -I$(COMMONDIR)
 CXXFLAGS := $(CFLAGS) -std=c++11 -isystem $(TOOLCHAIN)/include/c++/v1
-LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ -lSceVideoOut -lSceSysmodule -lSceFreeType $(TOOLCHAIN)/lib/crt1.o
+LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ -lSceVideoOut -lSceSysmodule -lSceFreeType -lSceNet -lSceSsl -lSceHttp -lScePad -lSceUserService $(TOOLCHAIN)/lib/crt1.o
 
 CC := clang-18
 CXX := clang++-18
