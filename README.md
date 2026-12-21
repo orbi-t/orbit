@@ -31,6 +31,8 @@ and uploads it as the `ORBIT-PS4-PKG` artifact.
 
 The artifact is a homebrew package for compatible test environments. It is not
 an official Sony-signed release and requires a compatible PS4 setup to install.
+The current native package is version `01.01` and includes the OpenOrbis runtime
+modules. Remove the earlier `01.00` build before installing this one.
 
 ## Build locally
 

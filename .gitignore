@@ -3,3 +3,5 @@ native/eboot.bin
 native/pkg.gp4
 native/*.pkg
 native/sce_sys/param.sfo
+native/sce_sys/about/
+native/sce_module/

@@ -6,6 +6,7 @@ This is a **native PS4 graphics proof-of-concept**, not yet the full HTML/TMDB a
 - Builds a basic 1920x1080 ORBIT-branded screen using OpenOrbis `Scene2D`.
 - Uses the OpenOrbis graphics sample support (`samples/_common/graphics.cpp` and `graphics.h`).
 - Produces `eboot.bin` and an installable homebrew `.pkg` with the OpenOrbis toolchain.
+- Packages the OpenOrbis runtime modules (`libc.prx`, `libSceFios2.prx`, and `right.sprx`) required by the app.
 - Preserves the original HTML/CSS/JS project under `data/orbit-web/` for the next integration stage.
 
 ## Important limitations
