@@ -58,6 +58,31 @@ jobs:
           test -x "$toolchain/bin/linux/PkgTool.Core"
           echo "OO_PS4_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
 
+      - name: Configure TMDB
+        env:
+          ORBIT_TMDB_API_KEY: ${{ secrets.ORBIT_TMDB_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          key="${ORBIT_TMDB_API_KEY:-}"
+          if [ -z "$key" ]; then
+            key="$(python3 - <<'PY'
+          import re
+          from pathlib import Path
+          config = Path("webapp/js/config.js").read_text()
+          match = re.search(r'tmdbKey:\s*"([A-Za-z0-9_-]+)"', config)
+          if not match:
+              raise SystemExit("TMDB key is missing from webapp/js/config.js")
+          print(match.group(1))
+          PY
+          )"
+          fi
+          if [[ ! "$key" =~ ^[A-Za-z0-9_-]{20,}$ ]]; then
+            echo "TMDB key is missing or malformed"
+            exit 1
+          fi
+          printf '#ifndef ORBIT_TMDB_CONFIG_H\n#define ORBIT_TMDB_CONFIG_H\n#define ORBIT_TMDB_API_KEY "%s"\n#endif\n' "$key" > native/src/tmdb_config.h
+
       - name: Build PKG
         run: make -C native clean pkg
 
